@@ -64,3 +64,19 @@ func TestDescrever(t *testing.T) {
 		}
 	}
 }
+
+func TestUltimoDiaComDepoisEmUTC(t *testing.T) {
+	// 2027-01-31 22:00 em São Paulo é 2027-02-01 01:00 UTC: o dia UTC já virou.
+	depois := time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC)
+	got, err := Proximo("0 22 L * *", depois)
+	quer := d(2027, 1, 31, 22, 0)
+	if err != nil || !got.Equal(quer) {
+		t.Errorf("%v (%v), queria %v", got, err, quer)
+	}
+}
+
+func TestValidarMesPorNome(t *testing.T) {
+	if err := Validar("0 9 1 JUL *"); err != nil {
+		t.Errorf("mês por nome deveria ser válido: %v", err)
+	}
+}

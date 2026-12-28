@@ -40,7 +40,7 @@ func Proximo(expr string, depois time.Time) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	t := depois
+	t := depois.In(store.Fuso)
 	for i := 0; i < 400; i++ {
 		t = sch.Next(t)
 		if t.IsZero() {
