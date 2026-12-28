@@ -1,69 +1,27 @@
 # Nudge
 
-Servidor MCP que cria lembretes via Telegram. Seu agente de IA agenda notificações e você recebe no celular.
+Avisos e lembretes no Telegram para os projetos do Leo. Um servidor só, com painel.
 
-## Instalação
+- **Painel:** `NUDGE_URL` (senha única). Agendamentos, histórico, destinatários, projetos e nome do robô.
+- **Agente (MCP):** `claude mcp add --scope user --transport http nudge $NUDGE_URL/mcp --header "Authorization: Bearer $MCP_TOKEN"`. Ferramentas: `avisar`, `lembrar`, `listar`, `cancelar`, `destinatarios`. Toda chamada leva `projeto` (nome da pasta do repo; projeto novo aparece sozinho no painel).
+- **Código:** `POST $NUDGE_URL/api/avisar` e `/api/lembrar` com `Authorization: Bearer nk_…` (chave gerada em Projetos).
 
-### Claude Code
+    curl -X POST $NUDGE_URL/api/avisar -H "Authorization: Bearer nk_…" \
+      -H "Content-Type: application/json" -d '{"mensagem":"Nova referência iniciada"}'
 
-```bash
-claude mcp add --scope user nudge \
-  -e TELEGRAM_BOT_TOKEN=123:abc \
-  -e TELEGRAM_DEFAULT_CHAT_ID=123456789 \
-  -- npx -y @leo-cmp/nudge-mcp
-```
+    curl -X POST $NUDGE_URL/api/lembrar -H "Authorization: Bearer nk_…" \
+      -H "Content-Type: application/json" -d '{"mensagem":"Rodar a coleta","cron":"0 9 L * *"}'
 
-### OpenCode
+Campos: `mensagem` (obrigatório), `para` (nomes; vazio = padrões do projeto), e no `lembrar` exatamente um entre `quando` (ISO-8601, sem fuso = São Paulo) e `cron` (5 campos, fuso São Paulo, `L` no dia do mês = último dia).
 
-Adicione em `~/.config/opencode/settings.json`:
+## Destinatários
 
-```json
-{
-  "mcpServers": {
-    "nudge": {
-      "command": "npx",
-      "args": ["-y", "@leo-cmp/nudge-mcp"],
-      "env": {
-        "TELEGRAM_BOT_TOKEN": "123:abc",
-        "TELEGRAM_DEFAULT_CHAT_ID": "123456789"
-      }
-    }
-  }
-}
-```
+Em Destinatários › Adicionar o painel mostra `/entrar@robo CÓDIGO`. Mande na conversa com o robô ou num grupo em que ele está (vale 30 min).
 
-### Credenciais Telegram
+## Rodar
 
-1. Crie um bot com [@BotFather](https://t.me/BotFather) — você recebe o `TELEGRAM_BOT_TOKEN`
-2. Mande qualquer mensagem pro bot e acesse `https://api.telegram.org/bot<TOKEN>/getUpdates` para obter o `chat.id`
+    cp .env.example .env   # preencha (hash da senha: go run ./cmd/nudge hash-senha)
+    make run               # http://localhost:8080
+    make test
 
-## Tools MCP
-
-| Tool | Descrição |
-|------|-----------|
-| `create_reminder` | Cria lembrete instantâneo, agendado ou recorrente |
-| `list_reminders` | Lista lembretes por status |
-| `cancel_reminder` | Cancela um lembrete pelo ID |
-
-## Tipos de lembrete
-
-| Tipo | Exemplo |
-|------|---------|
-| `instant` | "me avisa quando o build terminar" |
-| `scheduled` | "me lembra amanhã às 9h de revisar o PR" |
-| `recurring` | "me lembra toda segunda de checar créditos" |
-
-## Stack
-
-Go + SQLite + Telegram Bot API. Transporte MCP via stdio (npx) ou SSE (Docker).
-
-## Docker
-
-```bash
-docker run -d --name nudge \
-  -p 8080:8080 \
-  -v nudge-data:/data \
-  -e TELEGRAM_BOT_TOKEN=... \
-  -e TELEGRAM_DEFAULT_CHAT_ID=... \
-  ghcr.io/leo-cmp/nudge:latest
-```
+Deploy: push no `main` publica `ghcr.io/leo-cmp/nudge:latest`; na VPS, `cd /opt/nudge && docker compose pull && docker compose up -d`.
