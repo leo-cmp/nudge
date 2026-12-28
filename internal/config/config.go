@@ -1,44 +1,45 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strings"
 )
 
 type Config struct {
-	Transport             string
-	Port                  string
-	MCPAuthToken          string
-	TelegramBotToken      string
-	TelegramDefaultChatID string
-	DatabaseURL           string
+	URL, Porta, BotToken, SenhaHash, MCPToken, SessaoSegredo, Banco string
 }
 
-func Load() *Config {
-	transport := getEnv("NUDGE_TRANSPORT", "sse")
-	if len(os.Args) > 1 {
-		switch os.Args[1] {
-		case "--stdio":
-			transport = "stdio"
-		case "--sse":
-			transport = "sse"
+func Load() (*Config, error) {
+	c := &Config{
+		URL:           strings.TrimRight(env("NUDGE_URL", ""), "/"),
+		Porta:         env("PORT", "8080"),
+		BotToken:      env("TELEGRAM_BOT_TOKEN", ""),
+		SenhaHash:     env("PAINEL_SENHA_HASH", ""),
+		MCPToken:      env("MCP_TOKEN", ""),
+		SessaoSegredo: env("SESSAO_SEGREDO", ""),
+		Banco:         env("DATABASE_URL", "/data/nudge.db"),
+	}
+	var faltam []string
+	for nome, v := range map[string]string{"NUDGE_URL": c.URL, "TELEGRAM_BOT_TOKEN": c.BotToken, "PAINEL_SENHA_HASH": c.SenhaHash} {
+		if v == "" {
+			faltam = append(faltam, nome)
 		}
 	}
-
-	return &Config{
-		Transport:             transport,
-		Port:                  getEnv("PORT", "8080"),
-		MCPAuthToken:          getEnv("MCP_AUTH_TOKEN", ""),
-		TelegramBotToken:      getEnv("TELEGRAM_BOT_TOKEN", ""),
-		TelegramDefaultChatID: getEnv("TELEGRAM_DEFAULT_CHAT_ID", ""),
-		DatabaseURL:           getEnv("DATABASE_URL", "nudge.db"),
+	for nome, v := range map[string]string{"MCP_TOKEN": c.MCPToken, "SESSAO_SEGREDO": c.SessaoSegredo} {
+		if len(v) < 32 {
+			faltam = append(faltam, nome+" (32+ caracteres)")
+		}
 	}
+	if len(faltam) > 0 {
+		return nil, fmt.Errorf("faltam variáveis: %s", strings.Join(faltam, ", "))
+	}
+	return c, nil
 }
 
-func getEnv(key, fallback string) string {
-	val := strings.TrimSpace(os.Getenv(key))
-	if val == "" {
-		return fallback
+func env(chave, padrao string) string {
+	if v := strings.TrimSpace(os.Getenv(chave)); v != "" {
+		return v
 	}
-	return val
+	return padrao
 }
