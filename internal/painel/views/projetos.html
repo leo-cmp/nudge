@@ -1,0 +1,64 @@
+{{define "conteudo"}}
+<h1 class="text-2xl font-semibold mb-6">Projetos</h1>
+{{if .ChaveNova}}
+<dialog id="modal_chave" class="modal modal-open">
+  <div class="modal-box text-center">
+    <h3 class="text-lg font-semibold">Chave do projeto {{.ChaveProjeto}}</h3>
+    <p class="py-3 opacity-80">Copie agora: ela não aparece de novo. Use em <code>Authorization: Bearer …</code>.</p>
+    <code id="chave_nova" class="block break-all font-mono bg-base-200 rounded p-3">{{.ChaveNova}}</code>
+    <div class="modal-action justify-center">
+      <button class="btn btn-ghost" onclick="navigator.clipboard.writeText(chave_nova.innerText); this.innerText='Copiado'">Copiar</button>
+      <a href="/projetos" class="btn btn-primary">Pronto</a>
+    </div>
+  </div>
+</dialog>
+{{end}}
+<div class="card bg-base-100 shadow-sm"><div class="overflow-x-auto">
+<table class="table">
+  <thead><tr><th>Projeto</th><th>Destinatários padrão</th><th>Último envio</th><th>Chave</th><th></th></tr></thead>
+  <tbody>
+  {{range $p := .Projetos}}
+    <tr>
+      <td class="font-medium">{{$p.Nome}}</td>
+      <td>{{range $i, $d := $.Destinatarios}}{{if tem $p.Destinatarios $d.ID}}<span class="badge badge-ghost mr-1">{{$d.Nome}}</span>{{end}}{{end}}{{if not $p.Destinatarios}}<span class="opacity-60">nenhum</span>{{end}}</td>
+      <td>{{dataHoraP $p.UltimoEnvioEm}}</td>
+      <td>{{if $p.TemChave}}<span class="badge badge-success badge-soft">Gerada</span>{{else}}<span class="opacity-60">sem chave</span>{{end}}</td>
+      <td class="text-right whitespace-nowrap">
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('dest_{{$p.ID}}').showModal()">Destinatários</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('chave_{{$p.ID}}').showModal()">{{if $p.TemChave}}Trocar chave{{else}}Gerar chave{{end}}</button>
+        <button class="btn btn-ghost btn-sm text-error" onclick="document.getElementById('rem_{{$p.ID}}').showModal()">Remover</button>
+        <dialog id="dest_{{$p.ID}}" class="modal">
+          <form method="post" action="/projetos/{{$p.ID}}/destinatarios" class="modal-box text-left">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <h3 class="text-lg font-semibold mb-4">Quem recebe os avisos de {{$p.Nome}}</h3>
+            {{range $.Destinatarios}}
+              <label class="flex items-center gap-3 py-2"><input type="checkbox" class="checkbox" name="destinatario" value="{{.ID}}" {{if tem $p.Destinatarios .ID}}checked{{end}}> {{.Nome}}</label>
+            {{else}}<p class="opacity-70">Cadastre um destinatário primeiro.</p>{{end}}
+            <div class="modal-action"><button type="button" class="btn" onclick="this.closest('dialog').close()">Voltar</button><button class="btn btn-primary">Salvar</button></div>
+          </form>
+        </dialog>
+        <dialog id="chave_{{$p.ID}}" class="modal">
+          <form method="post" action="/projetos/{{$p.ID}}/chave" class="modal-box text-left">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <h3 class="text-lg font-semibold">{{if $p.TemChave}}Trocar a chave de {{$p.Nome}}?{{else}}Gerar chave para {{$p.Nome}}?{{end}}</h3>
+            <p class="py-4">{{if $p.TemChave}}A chave atual para de funcionar na hora.{{else}}A chave serve para o código do projeto mandar avisos pela API.{{end}}</p>
+            <div class="modal-action"><button type="button" class="btn" onclick="this.closest('dialog').close()">Voltar</button><button class="btn btn-primary">{{if $p.TemChave}}Trocar{{else}}Gerar{{end}}</button></div>
+          </form>
+        </dialog>
+        <dialog id="rem_{{$p.ID}}" class="modal">
+          <form method="post" action="/projetos/{{$p.ID}}/remover" class="modal-box text-left">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <h3 class="text-lg font-semibold">Remover {{$p.Nome}}?</h3>
+            <p class="py-4">Os lembretes e o histórico do projeto somem, e a chave para de funcionar.</p>
+            <div class="modal-action"><button type="button" class="btn" onclick="this.closest('dialog').close()">Voltar</button><button class="btn btn-error">Remover</button></div>
+          </form>
+        </dialog>
+      </td>
+    </tr>
+  {{else}}
+    <tr><td colspan="5" class="text-center py-10 opacity-60">Nenhum projeto ainda. Eles aparecem no primeiro aviso ou lembrete.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div></div>
+{{end}}

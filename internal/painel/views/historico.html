@@ -1,0 +1,37 @@
+{{define "conteudo"}}
+<h1 class="text-2xl font-semibold mb-6">Histórico</h1>
+<form method="get" class="flex flex-wrap gap-3 mb-4">
+  <select name="projeto" class="select select-sm w-48" onchange="this.form.submit()">
+    <option value="">Todos os projetos</option>
+    {{range .Projetos}}<option value="{{.Nome}}" {{if eq $.Projeto .Nome}}selected{{end}}>{{.Nome}}</option>{{end}}
+  </select>
+  <select name="situacao" class="select select-sm w-40" onchange="this.form.submit()">
+    <option value="">Todas</option>
+    <option value="enviado" {{if eq .Situacao "enviado"}}selected{{end}}>Enviados</option>
+    <option value="pendente" {{if eq .Situacao "pendente"}}selected{{end}}>Tentando</option>
+    <option value="falhou" {{if eq .Situacao "falhou"}}selected{{end}}>Falharam</option>
+  </select>
+</form>
+<div class="card bg-base-100 shadow-sm"><div class="overflow-x-auto">
+<table class="table">
+  <thead><tr><th>Quando</th><th>Projeto</th><th>Para</th><th>Mensagem</th><th>Situação</th></tr></thead>
+  <tbody>
+  {{range .Envios}}
+    <tr>
+      <td class="whitespace-nowrap">{{dataHora .CriadoEm}}</td>
+      <td><span class="badge badge-ghost">{{.ProjetoNome}}</span></td>
+      <td>{{.DestinatarioNome}}</td>
+      <td class="max-w-md whitespace-pre-line">{{.Mensagem}}</td>
+      <td>
+        {{if eq .Situacao "enviado"}}<span class="badge badge-success badge-soft">Enviado</span>
+        {{else if eq .Situacao "falhou"}}<span class="badge badge-error badge-soft">Falhou</span><div class="text-xs opacity-70 mt-1">{{.Erro}}</div>
+        {{else}}<span class="badge badge-warning badge-soft">Tentando ({{.Tentativas}}/3)</span>{{end}}
+      </td>
+    </tr>
+  {{else}}
+    <tr><td colspan="5" class="text-center py-10 opacity-60">Nada enviado ainda.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div></div>
+{{end}}

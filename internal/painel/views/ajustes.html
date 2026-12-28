@@ -1,0 +1,16 @@
+{{define "conteudo"}}
+<h1 class="text-2xl font-semibold mb-6">Ajustes</h1>
+{{if .Erro}}<div role="alert" class="alert alert-error mb-4">{{.Erro}}</div>{{end}}
+<form method="post" action="/ajustes/nome" class="card bg-base-100 shadow-sm">
+  <div class="card-body gap-4">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <h2 class="card-title">Robô do Telegram</h2>
+    <label class="floating-label">
+      <span>Nome do robô</span>
+      <input name="nome" value="{{.Nome}}" placeholder="Nome do robô" class="input input-lg w-full max-w-md" required maxlength="64">
+    </label>
+    <p class="opacity-70">Usuário: @{{.Usuario}} (o Telegram não deixa trocar).</p>
+    <div><button class="btn btn-primary">Salvar nome</button></div>
+  </div>
+</form>
+{{end}}

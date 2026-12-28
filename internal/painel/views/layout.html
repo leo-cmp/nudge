@@ -1,0 +1,38 @@
+{{define "layout"}}<!doctype html>
+<html lang="pt-BR" data-theme="corporate">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nudge</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body class="min-h-screen bg-base-200" {{if .CSRF}}hx-headers='{"X-CSRF": "{{.CSRF}}"}'{{end}}>
+{{if eq .Tela "entrar"}}{{template "conteudo" .}}{{else}}
+<div class="drawer lg:drawer-open">
+  <input id="menu" type="checkbox" class="drawer-toggle">
+  <div class="drawer-content flex flex-col">
+    <header class="navbar bg-base-100 border-b border-base-300 lg:hidden">
+      <label for="menu" class="btn btn-ghost btn-sm" aria-label="Abrir menu">☰</label>
+      <span class="font-semibold">nudge</span>
+    </header>
+    <main class="w-full p-6">{{template "conteudo" .}}</main>
+  </div>
+  <div class="drawer-side">
+    <label for="menu" class="drawer-overlay" aria-label="Fechar menu"></label>
+    <aside class="w-60 min-h-full bg-base-100 border-r border-base-300 flex flex-col">
+      <div class="px-6 py-5 text-lg font-semibold">nudge</div>
+      <ul class="menu w-full gap-1 px-3">
+        <li><a href="/" class="{{if eq .Tela "agendamentos"}}menu-active{{end}}">Agendamentos</a></li>
+        <li><a href="/historico" class="{{if eq .Tela "historico"}}menu-active{{end}}">Histórico</a></li>
+        <li><a href="/destinatarios" class="{{if eq .Tela "destinatarios"}}menu-active{{end}}">Destinatários</a></li>
+        <li><a href="/projetos" class="{{if eq .Tela "projetos"}}menu-active{{end}}">Projetos</a></li>
+        <li><a href="/ajustes" class="{{if eq .Tela "ajustes"}}menu-active{{end}}">Ajustes</a></li>
+      </ul>
+      <form method="post" action="/sair" class="mt-auto p-3">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="btn btn-ghost btn-sm w-full justify-start">Sair</button>
+      </form>
+    </aside>
+  </div>
+</div>{{end}}
+</body></html>{{end}}

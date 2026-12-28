@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@source "../internal/painel/views";
+@source not "../.bin";
+@plugin "../.bin/daisyui.mjs" {
+  themes: corporate --default;
+}
