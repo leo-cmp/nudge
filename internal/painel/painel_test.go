@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -124,5 +125,59 @@ func TestTelasComDados(t *testing.T) {
 		if w.Code != 200 || !strings.Contains(w.Body.String(), c.achar) {
 			t.Errorf("%s %s: %d %s", c.m, c.p, w.Code, w.Body.String())
 		}
+	}
+}
+
+func TestBloqueioComRequisicoesParalelas(t *testing.T) {
+	h, _ := montar(t)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	incorretas := 0
+	for i := 0; i < 30; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if strings.Contains(entrar(h, "errada", "9.9.9.9").Body.String(), "Senha incorreta") {
+				mu.Lock()
+				incorretas++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	if incorretas != 5 {
+		t.Fatal("só 5 tentativas deveriam chegar ao bcrypt:", incorretas)
+	}
+	if w := entrar(h, "senha-certa", "9.9.9.9"); !strings.Contains(w.Body.String(), "Muitas tentativas") {
+		t.Fatal("senha certa deveria ser recusada enquanto bloqueado")
+	}
+}
+
+func TestSenhaCertaZeraFalhas(t *testing.T) {
+	h, _ := montar(t)
+	for i := 0; i < 4; i++ {
+		entrar(h, "errada", "8.8.8.8")
+	}
+	if w := entrar(h, "senha-certa", "8.8.8.8"); w.Code != 303 {
+		t.Fatal(w.Code)
+	}
+	for i := 0; i < 4; i++ {
+		entrar(h, "errada", "8.8.8.8")
+	}
+	if w := entrar(h, "senha-certa", "8.8.8.8"); w.Code != 303 {
+		t.Fatal("contagem deveria ter zerado", w.Code)
+	}
+}
+
+func TestBloqueioDura15MinDaQuintaFalha(t *testing.T) {
+	a := &auth{erros: map[string][]time.Time{}}
+	velho := time.Now().Add(-14 * time.Minute)
+	a.erros["x"] = []time.Time{velho.Add(-time.Minute), velho, velho, velho, velho}
+	if a.tentar("x") {
+		t.Fatal("5ª falha há 14 min ainda bloqueia")
+	}
+	a.erros["x"][4] = time.Now().Add(-16 * time.Minute)
+	if !a.tentar("x") {
+		t.Fatal("depois de 15 min libera")
 	}
 }

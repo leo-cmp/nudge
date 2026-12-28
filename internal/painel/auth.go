@@ -55,22 +55,26 @@ func ip(r *http.Request) string {
 	return h
 }
 
-func (a *auth) bloqueado(ipr string) bool {
+// tentar reserva uma tentativa antes do bcrypt; false = IP bloqueado.
+// O bloqueio dura 15 min a partir da 5ª falha.
+func (a *auth) tentar(ipr string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	corte := time.Now().Add(-15 * time.Minute)
-	var recentes []time.Time
-	for _, t := range a.erros[ipr] {
-		if t.After(corte) {
-			recentes = append(recentes, t)
+	agora := time.Now()
+	e := a.erros[ipr]
+	if n := len(e); n >= 5 {
+		if agora.Sub(e[n-1]) < 15*time.Minute {
+			return false
 		}
+		e = nil
 	}
-	a.erros[ipr] = recentes
-	return len(recentes) >= 5
+	a.erros[ipr] = append(e, agora)
+	return true
 }
 
-func (a *auth) errou(ipr string) {
+// acertou apaga as falhas do IP (senha certa zera a contagem).
+func (a *auth) acertou(ipr string) {
 	a.mu.Lock()
-	a.erros[ipr] = append(a.erros[ipr], time.Now())
+	delete(a.erros, ipr)
 	a.mu.Unlock()
 }

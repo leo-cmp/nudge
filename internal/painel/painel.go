@@ -157,15 +157,15 @@ func (p *painel) logado(f func(http.ResponseWriter, *http.Request, string)) http
 
 func (p *painel) entrar(w http.ResponseWriter, r *http.Request) {
 	ipr := ip(r)
-	if p.a.bloqueado(ipr) {
+	if !p.a.tentar(ipr) {
 		p.render(w, "entrar", "", map[string]any{"Erro": "Muitas tentativas. Tente de novo em 15 minutos."})
 		return
 	}
 	if bcrypt.CompareHashAndPassword(p.hash, []byte(r.FormValue("senha"))) != nil {
-		p.a.errou(ipr)
 		p.render(w, "entrar", "", map[string]any{"Erro": "Senha incorreta."})
 		return
 	}
+	p.a.acertou(ipr)
 	p.a.novaSessao(w)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
