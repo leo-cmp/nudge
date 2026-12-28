@@ -8,7 +8,7 @@
       <button class="btn btn-primary btn-lg">Salvar</button>
     </form>
   {{else if .Vencido}}
-    <div class="alert alert-warning justify-center">Código vencido. Feche e gere outro.</div>
+    <div class="alert alert-warning justify-center">Código vencido. Gere outro.</div>
   {{else}}
     <div hx-get="/destinatarios/codigo/{{.Codigo}}" hx-trigger="every 2s" hx-target="#status_codigo" hx-swap="innerHTML">
       <span class="loading loading-dots"></span><p class="opacity-70">Esperando a mensagem…</p>

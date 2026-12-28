@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 
@@ -33,6 +34,7 @@ func falha(w http.ResponseWriter, err error) {
 		responder(w, 400, map[string]string{"erro": eu.Msg})
 		return
 	}
+	log.Printf("api: %v", err)
 	responder(w, 500, map[string]string{"erro": "erro interno"})
 }
 
@@ -55,7 +57,7 @@ func Handler(n *nucleo.Nucleo) http.Handler {
 		}
 	}
 	mux.Handle("POST /api/avisar", comProjeto(func(w http.ResponseWriter, p store.Projeto, ped pedido) {
-		qtd, err := n.Avisar(p, ped.Mensagem, ped.Para)
+		qtd, _, err := n.Avisar(p, ped.Mensagem, ped.Para)
 		if err != nil {
 			falha(w, err)
 			return

@@ -156,10 +156,14 @@ func (s *Store) VincularCodigo(codigo, destinatarioID string) error {
 	return err
 }
 
-func (s *Store) DestinatarioDoCodigo(codigo string) (string, error) {
+// DestinatarioDoCodigo devolve o destinatário vinculado ao código, ou ErrNaoEncontrado
+// se o código não existe ou venceu sem ser usado.
+func (s *Store) DestinatarioDoCodigo(codigo string, agora time.Time) (string, error) {
 	var id sql.NullString
-	err := s.db.QueryRow(`SELECT destinatario_id FROM codigos_entrada WHERE codigo=?`, strings.ToUpper(codigo)).Scan(&id)
-	if errors.Is(err, sql.ErrNoRows) {
+	var expira int64
+	var usado sql.NullInt64
+	err := s.db.QueryRow(`SELECT destinatario_id, expira_em, usado_em FROM codigos_entrada WHERE codigo=?`, strings.ToUpper(codigo)).Scan(&id, &expira, &usado)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !id.Valid && !usado.Valid && expira <= unix(agora)) {
 		return "", ErrNaoEncontrado
 	}
 	return id.String, err

@@ -32,7 +32,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println(string(h))
+		fmt.Printf("PAINEL_SENHA_HASH='%s'\n", h)
 		return
 	}
 

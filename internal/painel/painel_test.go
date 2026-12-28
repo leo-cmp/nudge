@@ -181,3 +181,24 @@ func TestBloqueioDura15MinDaQuintaFalha(t *testing.T) {
 		t.Fatal("depois de 15 min libera")
 	}
 }
+
+func TestCodigoVencidoNoStatus(t *testing.T) {
+	h, s := montar(t)
+	cookie := entrar(h, "senha-certa", "6.6.6.6").Result().Cookies()[0]
+	c, _ := s.NovoCodigo(time.Now().Add(-time.Hour)) // venceu há 30 min
+	r := httptest.NewRequest("GET", "/destinatarios/codigo/"+c, nil)
+	r.AddCookie(cookie)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Código vencido. Gere outro.") {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	c2, _ := s.NovoCodigo(time.Now())
+	r = httptest.NewRequest("GET", "/destinatarios/codigo/"+c2, nil)
+	r.AddCookie(cookie)
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if !strings.Contains(w.Body.String(), "Esperando") {
+		t.Fatal(w.Body.String())
+	}
+}

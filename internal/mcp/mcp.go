@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 
@@ -48,8 +49,15 @@ func executar(n *nucleo.Nucleo, nome string, a args) (string, error) {
 			return "", err
 		}
 		if nome == "avisar" {
-			qtd, err := n.Avisar(p, a.Mensagem, a.Para)
-			return fmt.Sprintf("Aviso enviado para %d destinatário(s).", qtd), err
+			criados, enviados, err := n.Avisar(p, a.Mensagem, a.Para)
+			if err != nil {
+				return "", err
+			}
+			texto := fmt.Sprintf("Aviso enviado para %d destinatário(s)", enviados)
+			if enviados < criados {
+				texto += fmt.Sprintf("; %d na fila de nova tentativa", criados-enviados)
+			}
+			return texto + ".", nil
 		}
 		l, err := n.Lembrar(p, a.Mensagem, a.Quando, a.Cron, a.Para)
 		if err != nil {
@@ -143,6 +151,7 @@ func Handler(n *nucleo.Nucleo, token string) http.Handler {
 				if errors.As(err, &eu) {
 					texto = eu.Msg
 				} else {
+					log.Printf("mcp: %s: %v", p.Name, err)
 					texto = "erro interno"
 				}
 				erro = true

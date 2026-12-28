@@ -82,7 +82,9 @@ func Novo(n *nucleo.Nucleo, robo Robo, senhaHash, segredo string) http.Handler {
 	})
 	g("GET /{$}", p.agendamentos)
 	g("POST /lembretes/{id}/cancelar", func(w http.ResponseWriter, r *http.Request, _ string) {
-		p.n.Cancelar(r.PathValue("id"))
+		if err := p.n.Cancelar(r.PathValue("id")); err != nil {
+			log.Printf("painel: cancelar lembrete: %v", err)
+		}
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 	})
 	g("GET /historico", p.historico)
@@ -98,12 +100,16 @@ func Novo(n *nucleo.Nucleo, robo Robo, senhaHash, segredo string) http.Handler {
 	g("GET /projetos", p.projetos)
 	g("POST /projetos/{id}/destinatarios", func(w http.ResponseWriter, r *http.Request, _ string) {
 		r.ParseForm()
-		p.n.S.DefinirDestinatariosPadrao(r.PathValue("id"), r.Form["destinatario"])
+		if err := p.n.S.DefinirDestinatariosPadrao(r.PathValue("id"), r.Form["destinatario"]); err != nil {
+			log.Printf("painel: definir destinatários padrão: %v", err)
+		}
 		http.Redirect(w, r, "/projetos", http.StatusSeeOther)
 	})
 	g("POST /projetos/{id}/chave", p.gerarChave)
 	g("POST /projetos/{id}/remover", func(w http.ResponseWriter, r *http.Request, _ string) {
-		p.n.S.RemoverProjeto(r.PathValue("id"))
+		if err := p.n.S.RemoverProjeto(r.PathValue("id")); err != nil {
+			log.Printf("painel: remover projeto: %v", err)
+		}
 		http.Redirect(w, r, "/projetos", http.StatusSeeOther)
 	})
 	g("GET /ajustes", p.ajustes)
@@ -221,7 +227,7 @@ func (p *painel) novoCodigo(w http.ResponseWriter, r *http.Request, exp string) 
 
 func (p *painel) verCodigo(w http.ResponseWriter, r *http.Request, exp string) {
 	c := r.PathValue("codigo")
-	id, err := p.n.S.DestinatarioDoCodigo(c)
+	id, err := p.n.S.DestinatarioDoCodigo(c, p.n.Agora())
 	dados := map[string]any{"Codigo": c, "SoStatus": true}
 	if errors.Is(err, store.ErrNaoEncontrado) {
 		dados["Vencido"] = true

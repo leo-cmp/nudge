@@ -41,7 +41,7 @@ func TestEntrar(t *testing.T) {
 	// código certo, em minúsculas e com espaços, @ do robô em outra caixa
 	c, _ := s.NovoCodigo(agora)
 	Tratar(context.Background(), r, s, "NudgeBot", telegram.Mensagem{Text: "  /entrar@nudgebot   " + lower(c) + " ", Chat: grupo}, agora)
-	id, _ := s.DestinatarioDoCodigo(c)
+	id, _ := s.DestinatarioDoCodigo(c, time.Now())
 	d, err := s.Destinatario(id)
 	if err != nil || d.Nome != "Dizit alertas" || d.Tipo != "grupo" || d.Endereco != "-100" {
 		t.Fatalf("%+v %v", d, err)
@@ -53,7 +53,7 @@ func TestEntrar(t *testing.T) {
 	// conversa direta, sem @
 	c2, _ := s.NovoCodigo(agora)
 	Tratar(context.Background(), r, s, "NudgeBot", telegram.Mensagem{Text: "/entrar " + c2, Chat: telegram.Chat{ID: 7, Type: "private", FirstName: "Leo", LastName: "Maciel"}}, agora)
-	id, _ = s.DestinatarioDoCodigo(c2)
+	id, _ = s.DestinatarioDoCodigo(c2, time.Now())
 	if d, _ := s.Destinatario(id); d.Nome != "Leo Maciel" || d.Tipo != "pessoa" {
 		t.Fatalf("%+v", d)
 	}

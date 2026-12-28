@@ -71,36 +71,44 @@ func (n *Nucleo) destinos(p store.Projeto, para []string) ([]store.Destinatario,
 	return out, nil
 }
 
-func (n *Nucleo) enfileirar(p store.Projeto, lembreteID, mensagem string, dests []store.Destinatario) (int, error) {
-	agora, criados := n.Agora(), 0
+func (n *Nucleo) enfileirar(p store.Projeto, lembreteID, mensagem string, dests []store.Destinatario) ([]string, error) {
+	agora := n.Agora()
+	var ids []string
 	for _, d := range dests {
 		if d.Pausado {
 			continue
 		}
-		if err := n.S.CriarEnvio(store.Envio{ProjetoID: p.ID, LembreteID: lembreteID, DestinatarioID: d.ID, Mensagem: mensagem, ProximaEm: agora, CriadoEm: agora}); err != nil {
-			return criados, err
+		id, err := n.S.CriarEnvio(store.Envio{ProjetoID: p.ID, LembreteID: lembreteID, DestinatarioID: d.ID, Mensagem: mensagem, ProximaEm: agora, CriadoEm: agora})
+		if err != nil {
+			return ids, err
 		}
-		criados++
+		ids = append(ids, id)
 	}
-	return criados, nil
+	return ids, nil
 }
 
-func (n *Nucleo) Avisar(p store.Projeto, mensagem string, para []string) (int, error) {
+// Avisar enfileira o aviso e tenta enviar só os envios criados aqui; o resto da fila fica para o Tick.
+// Devolve quantos envios foram criados e quantos já saíram (os demais ficam para nova tentativa).
+func (n *Nucleo) Avisar(p store.Projeto, mensagem string, para []string) (criados, enviados int, err error) {
 	if strings.TrimSpace(mensagem) == "" {
-		return 0, erro("a mensagem está vazia")
+		return 0, 0, erro("a mensagem está vazia")
 	}
 	dests, err := n.destinos(p, para)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	criados, err := n.enfileirar(p, "", mensagem, dests)
+	ids, err := n.enfileirar(p, "", mensagem, dests)
 	if err != nil {
-		return criados, err
+		return len(ids), 0, err
+	}
+	meus, err := n.S.EnviosPorIDs(ids)
+	if err != nil {
+		return len(ids), 0, err
 	}
 	n.mu.Lock()
-	n.processarFila()
+	enviados = n.processar(meus)
 	n.mu.Unlock()
-	return criados, nil
+	return len(ids), enviados, nil
 }
 
 func lerQuando(s string) (time.Time, error) {
@@ -200,6 +208,9 @@ func (n *Nucleo) Tick() {
 		} else {
 			dests, _ = n.destinos(p, nil)
 		}
+		if len(dests) == 0 {
+			log.Printf("agendador: lembrete %s sem destinatários", l.ID)
+		}
 		if _, err := n.enfileirar(p, l.ID, l.Mensagem, dests); err != nil {
 			log.Printf("agendador: lembrete %s: %v", l.ID, err)
 			continue
@@ -228,6 +239,12 @@ func (n *Nucleo) processarFila() {
 		log.Printf("fila: %v", err)
 		return
 	}
+	n.processar(fila)
+}
+
+// processar tenta enviar cada envio e devolve quantos saíram. Exige n.mu travado.
+func (n *Nucleo) processar(fila []store.Envio) (enviados int) {
+	agora := n.Agora()
 	for _, e := range fila {
 		c, ok := n.Canais[e.Canal]
 		if !ok {
@@ -239,6 +256,7 @@ func (n *Nucleo) processarFila() {
 		cancel()
 		if err == nil {
 			n.S.MarcarEnviado(e.ID, e.ProjetoID, agora)
+			enviados++
 			continue
 		}
 		tent := e.Tentativas + 1
@@ -249,4 +267,5 @@ func (n *Nucleo) processarFila() {
 		}
 		n.S.MarcarFalha(e.ID, tent, err.Error(), prox)
 	}
+	return enviados
 }

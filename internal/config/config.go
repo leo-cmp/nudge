@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 type Config struct {
@@ -33,6 +35,9 @@ func Load() (*Config, error) {
 	}
 	if len(faltam) > 0 {
 		return nil, fmt.Errorf("faltam variáveis: %s", strings.Join(faltam, ", "))
+	}
+	if _, err := bcrypt.Cost([]byte(c.SenhaHash)); err != nil {
+		return nil, fmt.Errorf("PAINEL_SENHA_HASH inválido (use aspas simples no .env)")
 	}
 	return c, nil
 }

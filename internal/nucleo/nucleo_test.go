@@ -51,8 +51,8 @@ func montar(t *testing.T) *cenario {
 
 func TestAvisarEscapaHTML(t *testing.T) {
 	c := montar(t)
-	if n, err := c.n.Avisar(c.p, "a < b & \"c\"\nfim", nil); err != nil || n != 1 {
-		t.Fatal(n, err)
+	if n, e, err := c.n.Avisar(c.p, "a < b & \"c\"\nfim", nil); err != nil || n != 1 || e != 1 {
+		t.Fatal(n, e, err)
 	}
 	if len(c.cf.enviados) != 1 || c.cf.enviados[0] != "1|<b>fipe</b>\na &lt; b &amp; &#34;c&#34;\nfim" {
 		t.Fatalf("%q", c.cf.enviados)
@@ -63,10 +63,10 @@ func TestAvisarSemDestinatarioOuNomeErrado(t *testing.T) {
 	c := montar(t)
 	vazio, _ := c.n.Projeto("outro")
 	var eu *ErroUsuario
-	if _, err := c.n.Avisar(vazio, "x", nil); !errors.As(err, &eu) || !strings.Contains(eu.Msg, "não tem destinatários") {
+	if _, _, err := c.n.Avisar(vazio, "x", nil); !errors.As(err, &eu) || !strings.Contains(eu.Msg, "não tem destinatários") {
 		t.Fatal(err)
 	}
-	if _, err := c.n.Avisar(c.p, "x", []string{"Fulano"}); !errors.As(err, &eu) || !strings.Contains(eu.Msg, "Leo") {
+	if _, _, err := c.n.Avisar(c.p, "x", []string{"Fulano"}); !errors.As(err, &eu) || !strings.Contains(eu.Msg, "Leo") {
 		t.Fatal("deveria listar os nomes válidos:", err)
 	}
 }
@@ -74,7 +74,7 @@ func TestAvisarSemDestinatarioOuNomeErrado(t *testing.T) {
 func TestPausadoEhPulado(t *testing.T) {
 	c := montar(t)
 	c.n.S.PausarDestinatario(c.leo.ID, true)
-	if n, _ := c.n.Avisar(c.p, "x", nil); n != 0 || len(c.cf.enviados) != 0 {
+	if n, _, _ := c.n.Avisar(c.p, "x", nil); n != 0 || len(c.cf.enviados) != 0 {
 		t.Fatal("pausado não recebe")
 	}
 }
@@ -135,5 +135,30 @@ func TestLembrarExigeUmDosDois(t *testing.T) {
 		if _, err := c.n.Lembrar(c.p, "x", par[0], par[1], nil); !errors.As(err, &eu) {
 			t.Errorf("%v deveria ser recusado", par)
 		}
+	}
+}
+
+func TestAvisarSoProcessaOsPropriosEnvios(t *testing.T) {
+	c := montar(t)
+	outro, _ := c.n.Projeto("outro")
+	if _, err := c.n.S.CriarEnvio(store.Envio{ProjetoID: outro.ID, DestinatarioID: c.leo.ID, Mensagem: "antigo", ProximaEm: c.agora, CriadoEm: c.agora}); err != nil {
+		t.Fatal(err)
+	}
+	criados, enviados, err := c.n.Avisar(c.p, "novo", nil)
+	if err != nil || criados != 1 || enviados != 1 || len(c.cf.enviados) != 1 || !strings.Contains(c.cf.enviados[0], "novo") {
+		t.Fatal(criados, enviados, err, c.cf.enviados)
+	}
+	c.n.Tick()
+	if len(c.cf.enviados) != 2 {
+		t.Fatal("o envio antigo deveria sair no Tick:", c.cf.enviados)
+	}
+}
+
+func TestAvisarContaFalhas(t *testing.T) {
+	c := montar(t)
+	c.cf.falhas = 1
+	criados, enviados, err := c.n.Avisar(c.p, "x", nil)
+	if err != nil || criados != 1 || enviados != 0 {
+		t.Fatal(criados, enviados, err)
 	}
 }

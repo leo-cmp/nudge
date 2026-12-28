@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -39,14 +40,27 @@ func (s *Store) envios(where string, args ...any) ([]Envio, error) {
 	return out, rows.Err()
 }
 
-func (s *Store) CriarEnvio(e Envio) error {
+func (s *Store) CriarEnvio(e Envio) (string, error) {
 	var lembrete any
 	if e.LembreteID != "" {
 		lembrete = e.LembreteID
 	}
+	id := uuid.NewString()
 	_, err := s.db.Exec(`INSERT INTO envios (id, projeto_id, lembrete_id, destinatario_id, mensagem, proxima_em, criado_em) VALUES (?,?,?,?,?,?,?)`,
-		uuid.NewString(), e.ProjetoID, lembrete, e.DestinatarioID, e.Mensagem, unix(e.ProximaEm), unix(e.CriadoEm))
-	return err
+		id, e.ProjetoID, lembrete, e.DestinatarioID, e.Mensagem, unix(e.ProximaEm), unix(e.CriadoEm))
+	return id, err
+}
+
+// EnviosPorIDs devolve só os envios pedidos que ainda estão pendentes.
+func (s *Store) EnviosPorIDs(ids []string) ([]Envio, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	return s.envios(`WHERE e.situacao='pendente' AND e.id IN (?`+strings.Repeat(",?", len(ids)-1)+`) ORDER BY e.proxima_em`, args...)
 }
 
 func (s *Store) EnviosPendentes(agora time.Time) ([]Envio, error) {
