@@ -130,8 +130,13 @@ func Handler(n *nucleo.Nucleo, token string) http.Handler {
 				Name      string `json:"name"`
 				Arguments args   `json:"arguments"`
 			}
-			json.Unmarshal(req.Params, &p)
-			texto, err := executar(n, p.Name, p.Arguments)
+			var texto string
+			err := json.Unmarshal(req.Params, &p)
+			if err != nil {
+				err = &nucleo.ErroUsuario{Msg: "argumentos inválidos: campo com tipo errado (ex.: para deve ser lista)"}
+			} else {
+				texto, err = executar(n, p.Name, p.Arguments)
+			}
 			erro := false
 			if err != nil {
 				var eu *nucleo.ErroUsuario

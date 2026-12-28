@@ -63,8 +63,18 @@ func TestMCP(t *testing.T) {
 	}
 	// nome desconhecido vira isError com a lista
 	_, out = chamar(t, h, tok, `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"avisar","arguments":{"projeto":"fipe","mensagem":"x","para":["Fulano"]}}}`)
-	if out["result"].(map[string]any)["isError"] != true {
+	r4 := out["result"].(map[string]any)
+	if r4["isError"] != true || !strings.Contains(r4["content"].([]any)[0].(map[string]any)["text"].(string), "Leo") {
 		t.Fatal(out)
+	}
+	// tipo errado em para: erro, sem envio
+	_, out = chamar(t, h, tok, `{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"avisar","arguments":{"projeto":"fipe","mensagem":"x","para":"Leo"}}}`)
+	r5 := out["result"].(map[string]any)
+	if r5["isError"] != true || !strings.Contains(r5["content"].([]any)[0].(map[string]any)["text"].(string), "argumentos inválidos") {
+		t.Fatal(out)
+	}
+	if es, _ := s.ListarEnvios("", "", 10); len(es) != 0 {
+		t.Fatal("não deveria criar envio", es)
 	}
 	// notificação não tem resposta
 	if code, _ := chamar(t, h, tok, `{"jsonrpc":"2.0","method":"notifications/initialized"}`); code != 202 {
