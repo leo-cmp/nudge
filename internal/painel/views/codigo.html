@@ -1,0 +1,31 @@
+{{define "codigo"}}
+{{if .SoStatus}}
+  {{if .Chegou}}
+    <div class="alert alert-success justify-center">Chegou: {{.Chegou.Nome}}</div>
+    <form method="post" action="/destinatarios/{{.Chegou.ID}}/renomear" class="mt-4 flex flex-col gap-3">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input name="nome" value="{{.Chegou.Nome}}" class="input input-lg w-full text-center" required>
+      <button class="btn btn-primary btn-lg">Salvar</button>
+    </form>
+  {{else if .Vencido}}
+    <div class="alert alert-warning justify-center">Código vencido. Gere outro.</div>
+  {{else}}
+    <div hx-get="/destinatarios/codigo/{{.Codigo}}" hx-trigger="every 2s" hx-target="#status_codigo" hx-swap="innerHTML">
+      <span class="loading loading-dots"></span><p class="opacity-70">Esperando a mensagem…</p>
+    </div>
+  {{end}}
+{{else}}
+  <h3 class="text-xl font-semibold">Adicionar destinatário</h3>
+  <p class="py-3 opacity-80">Mande esta mensagem para o robô, na conversa ou num grupo em que ele está. Vale 30 minutos.</p>
+  <div class="flex items-center justify-center gap-2">
+    <code id="msg_codigo" class="text-2xl font-mono bg-base-200 rounded px-4 py-3">/entrar@{{.Usuario}} {{.Codigo}}</code>
+    <button class="btn btn-ghost" onclick="navigator.clipboard.writeText(msg_codigo.innerText); this.innerText='Copiado'">Copiar</button>
+  </div>
+  <div id="status_codigo" class="mt-6">
+    <div hx-get="/destinatarios/codigo/{{.Codigo}}" hx-trigger="every 2s" hx-target="#status_codigo" hx-swap="innerHTML">
+      <span class="loading loading-dots"></span><p class="opacity-70">Esperando a mensagem…</p>
+    </div>
+  </div>
+  <div class="modal-action justify-center"><button class="btn" onclick="this.closest('dialog').close()">Fechar</button></div>
+{{end}}
+{{end}}

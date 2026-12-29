@@ -1,0 +1,49 @@
+{{define "conteudo"}}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-semibold">Destinatários</h1>
+  <button class="btn btn-primary" hx-post="/destinatarios/codigo" hx-target="#modal_codigo_corpo" onclick="modal_codigo.showModal()">Adicionar</button>
+</div>
+{{if .Erro}}<div role="alert" class="alert alert-error mb-4">{{.Erro}}</div>{{end}}
+<dialog id="modal_codigo" class="modal" onclose="location.reload()">
+  <div class="modal-box text-center" id="modal_codigo_corpo"><span class="loading loading-spinner"></span></div>
+</dialog>
+<div class="card bg-base-100 shadow-sm"><div class="overflow-x-auto">
+<table class="table">
+  <thead><tr><th>Nome</th><th>Tipo</th><th>Projetos</th><th>Situação</th><th></th></tr></thead>
+  <tbody>
+  {{range .Destinatarios}}
+    <tr>
+      <td class="font-medium">{{.Nome}}</td>
+      <td>{{if eq .Tipo "grupo"}}Grupo{{else}}Pessoa{{end}}</td>
+      <td>{{range $i, $n := index $.Usos .ID}}{{if $i}}, {{end}}{{$n}}{{else}}<span class="opacity-60">nenhum</span>{{end}}</td>
+      <td>{{if .Pausado}}<span class="badge badge-warning badge-soft">Pausado</span>{{else}}<span class="badge badge-success badge-soft">Recebendo</span>{{end}}</td>
+      <td class="text-right whitespace-nowrap">
+        <form method="post" action="/destinatarios/{{.ID}}/testar" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-ghost btn-sm">Testar</button></form>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('renomear_{{.ID}}').showModal()">Renomear</button>
+        <form method="post" action="/destinatarios/{{.ID}}/pausar" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="pausado" value="{{if .Pausado}}0{{else}}1{{end}}"><button class="btn btn-ghost btn-sm">{{if .Pausado}}Retomar{{else}}Pausar{{end}}</button></form>
+        <button class="btn btn-ghost btn-sm text-error" onclick="document.getElementById('remover_{{.ID}}').showModal()">Remover</button>
+        <dialog id="renomear_{{.ID}}" class="modal">
+          <form method="post" action="/destinatarios/{{.ID}}/renomear" class="modal-box text-left">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <h3 class="text-lg font-semibold mb-4">Renomear</h3>
+            <input name="nome" value="{{.Nome}}" class="input input-lg w-full" required>
+            <div class="modal-action"><button type="button" class="btn" onclick="this.closest('dialog').close()">Voltar</button><button class="btn btn-primary">Salvar</button></div>
+          </form>
+        </dialog>
+        <dialog id="remover_{{.ID}}" class="modal">
+          <form method="post" action="/destinatarios/{{.ID}}/remover" class="modal-box text-left">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <h3 class="text-lg font-semibold">Remover {{.Nome}}?</h3>
+            <p class="py-4">Ele para de receber avisos e sai dos projetos. O histórico dele também some.</p>
+            <div class="modal-action"><button type="button" class="btn" onclick="this.closest('dialog').close()">Voltar</button><button class="btn btn-error">Remover</button></div>
+          </form>
+        </dialog>
+      </td>
+    </tr>
+  {{else}}
+    <tr><td colspan="5" class="text-center py-10 opacity-60">Ninguém cadastrado. Clique em Adicionar.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div></div>
+{{end}}

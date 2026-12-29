@@ -26,3 +26,11 @@ data/
 # OS
 .DS_Store
 Thumbs.db
+
+# Worktrees
+.worktrees/
+.superpowers/
+
+# CSS gerado e binários do Tailwind
+internal/painel/static/app.css
+.bin/

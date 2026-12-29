@@ -1,0 +1,35 @@
+{{define "conteudo"}}
+<h1 class="text-2xl font-semibold mb-6">Agendamentos</h1>
+<div class="card bg-base-100 shadow-sm"><div class="overflow-x-auto">
+<table class="table">
+  <thead><tr><th>Projeto</th><th>Mensagem</th><th>Próximo envio</th><th>Recorrência</th><th>Para</th><th></th></tr></thead>
+  <tbody>
+  {{range .Lembretes}}
+    <tr>
+      <td><span class="badge badge-ghost">{{.ProjetoNome}}</span></td>
+      <td class="max-w-md whitespace-pre-line">{{.Mensagem}}</td>
+      <td>{{dataHora .Quando}}</td>
+      <td>{{recorrencia .}}</td>
+      <td>{{if .Para}}{{range $i, $id := .Para}}{{if $i}}, {{end}}{{index $.Nomes $id}}{{end}}{{else}}<span class="opacity-60">padrões do projeto</span>{{end}}</td>
+      <td class="text-right">
+        <button class="btn btn-ghost btn-sm text-error" onclick="document.getElementById('cancelar_{{.ID}}').showModal()">Cancelar</button>
+        <dialog id="cancelar_{{.ID}}" class="modal">
+          <form method="post" action="/lembretes/{{.ID}}/cancelar" class="modal-box text-left">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <h3 class="text-lg font-semibold">Cancelar lembrete?</h3>
+            <p class="py-4">"{{.Mensagem}}" deixa de ser enviado.</p>
+            <div class="modal-action">
+              <button type="button" class="btn" onclick="this.closest('dialog').close()">Voltar</button>
+              <button class="btn btn-error">Cancelar lembrete</button>
+            </div>
+          </form>
+        </dialog>
+      </td>
+    </tr>
+  {{else}}
+    <tr><td colspan="6" class="text-center py-10 opacity-60">Nenhum lembrete ativo. Peça a um agente: "me lembre…".</td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div></div>
+{{end}}

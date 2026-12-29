@@ -1,0 +1,15 @@
+{{define "conteudo"}}
+<div class="min-h-screen flex items-center justify-center">
+  <form method="post" action="/entrar" class="card bg-base-100 w-full max-w-sm shadow">
+    <div class="card-body gap-4">
+      <h1 class="card-title justify-center text-2xl">nudge</h1>
+      {{if .Erro}}<div role="alert" class="alert alert-error">{{.Erro}}</div>{{end}}
+      <label class="floating-label">
+        <span>Senha</span>
+        <input type="password" name="senha" placeholder="Senha" class="input input-lg w-full" required autofocus autocomplete="current-password">
+      </label>
+      <button class="btn btn-primary btn-lg">Entrar</button>
+    </div>
+  </form>
+</div>
+{{end}}
